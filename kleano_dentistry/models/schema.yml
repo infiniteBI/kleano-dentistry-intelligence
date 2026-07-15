@@ -1,0 +1,321 @@
+version: 2
+
+models:
+
+# ══════════════════════════════════════════════
+# STAGING TESTS
+# ══════════════════════════════════════════════
+
+  - name: stg_appointments
+    description: "Cleaned appointment records from raw appointment table"
+    columns:
+      - name: aptnum
+        description: "Primary key - unique appointment ID"
+        tests:
+          - unique
+          - not_null
+      - name: patnum
+        tests:
+          - not_null
+      - name: clinicnum
+        tests:
+          - not_null
+      - name: aptstatus
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4]
+      - name: remindersms
+        tests:
+          - accepted_values:
+              values: [0, 1]
+      - name: remindercall
+        tests:
+          - accepted_values:
+              values: [0, 1]
+      - name: isnewpatient
+        tests:
+          - accepted_values:
+              values: [0, 1]
+
+  - name: stg_claims
+    description: "Cleaned insurance claim records"
+    columns:
+      - name: claimnum
+        description: "Primary key - unique claim ID"
+        tests:
+          - unique
+          - not_null
+      - name: patnum
+        tests:
+          - not_null
+      - name: procnum
+        tests:
+          - not_null
+      - name: claimstatus
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4]
+      - name: billedamount
+        tests:
+          - not_null
+
+  - name: stg_patients
+    description: "Cleaned patient records"
+    columns:
+      - name: patnum
+        description: "Primary key - unique patient ID"
+        tests:
+          - unique
+          - not_null
+      - name: clinicnum
+        tests:
+          - not_null
+      - name: hasins
+        tests:
+          - accepted_values:
+              values: [0, 1, 2, 3]
+
+  - name: stg_procedurelist
+    description: "Cleaned procedure records"
+    columns:
+      - name: procnum
+        description: "Primary key - unique procedure ID"
+        tests:
+          - unique
+          - not_null
+      - name: patnum
+        tests:
+          - not_null
+      - name: clinicnum
+        tests:
+          - not_null
+      - name: procstatus
+        tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6]
+
+  - name: stg_procedurecode
+    description: "Procedure code reference table"
+    columns:
+      - name: codenum
+        description: "Primary key - unique procedure code ID"
+        tests:
+          - unique
+          - not_null
+      - name: descript
+        tests:
+          - not_null
+
+  - name: stg_providers
+    description: "Cleaned provider records"
+    columns:
+      - name: provnum
+        description: "Primary key - unique provider ID"
+        tests:
+          - unique
+          - not_null
+      - name: clinicnum
+        tests:
+          - not_null
+      - name: status
+        tests:
+          - accepted_values:
+              values: [1, 2, 3]
+
+  - name: stg_clinics
+    description: "Cleaned clinic records"
+    columns:
+      - name: clinicnum
+        description: "Primary key - unique clinic ID"
+        tests:
+          - unique
+          - not_null
+      - name: state
+        tests:
+          - accepted_values:
+              values: ['NY', 'MA', 'CT']
+
+  - name: stg_payments
+    description: "Cleaned payment records"
+    columns:
+      - name: paymentnum
+        description: "Primary key - unique payment ID"
+        tests:
+          - unique
+          - not_null
+      - name: amount
+        tests:
+          - not_null
+      - name: paymentsource
+        tests:
+          - accepted_values:
+              values: [1, 2]
+
+  - name: stg_call_history
+    description: "Cleaned call history records"
+    columns:
+      - name: callnum
+        description: "Primary key - unique call ID"
+        tests:
+          - unique
+          - not_null
+      - name: patnum
+        tests:
+          - not_null
+      - name: aptnum
+        tests:
+          - not_null
+
+  - name: stg_reminder_history
+    description: "Cleaned SMS reminder records"
+    columns:
+      - name: remindernum
+        description: "Primary key - unique reminder ID"
+        tests:
+          - unique
+          - not_null
+      - name: delivered
+        tests:
+          - accepted_values:
+              values: [0, 1]
+
+# ══════════════════════════════════════════════
+# INTERMEDIATE TESTS
+# ══════════════════════════════════════════════
+
+  - name: int_appointments_with_outcomes
+    description: "Core analytical table joining appointments, procedures, and patients"
+    columns:
+      - name: appointment_id
+        description: "Primary key - unique appointment ID"
+        tests:
+          - unique
+          - not_null
+      - name: patient_id
+        tests:
+          - not_null
+      - name: clinic_id
+        tests:
+          - not_null
+      - name: no_show_flag
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]
+      - name: is_completed
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]
+
+  - name: int_claims_with_patients
+    description: "Claims enriched with patient, procedure, and clinic context"
+    columns:
+      - name: claim_id
+        description: "Primary key - unique claim ID"
+        tests:
+          - unique
+          - not_null
+      - name: is_denied
+        tests:
+          - accepted_values:
+              values: [0, 1]
+      - name: is_approved
+        tests:
+          - accepted_values:
+              values: [0, 1]
+      - name: is_partial
+        tests:
+          - accepted_values:
+              values: [0, 1]
+
+# ══════════════════════════════════════════════
+# MART TESTS
+# ══════════════════════════════════════════════
+
+  - name: fct_no_shows
+    description: "One row per appointment. Primary table for no-show analysis and ML model."
+    columns:
+      - name: appointment_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: no_show_flag
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]
+      - name: reminder_sms
+        tests:
+          - accepted_values:
+              values: [0, 1]
+      - name: reminder_call
+        tests:
+          - accepted_values:
+              values: [0, 1]
+
+  - name: fct_claims
+    description: "One row per claim. Primary table for denial analysis and revenue leakage."
+    columns:
+      - name: claim_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: billed_amount
+        tests:
+          - not_null
+      - name: is_denied
+        tests:
+          - accepted_values:
+              values: [0, 1]
+      - name: collection_rate_pct
+        tests:
+          - not_null
+
+  - name: fct_revenue
+    description: "One row per completed procedure with full payment breakdown."
+    columns:
+      - name: appointment_id
+        tests:
+          - not_null
+      - name: billed_fee
+        tests:
+          - not_null
+      - name: collection_rate_pct
+        tests:
+          - not_null
+
+  - name: dim_clinics
+    description: "One row per clinic. Clean dimension table."
+    columns:
+      - name: clinic_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: state
+        tests:
+          - accepted_values:
+              values: ['NY', 'MA', 'CT']
+
+  - name: dim_providers
+    description: "One row per provider. Clean dimension table."
+    columns:
+      - name: provider_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_patients
+    description: "One row per patient. Used for LTV segmentation."
+    columns:
+      - name: patient_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null

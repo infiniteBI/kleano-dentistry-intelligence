@@ -1,0 +1,20 @@
+# kleano_dentistry/models/staging/sources.yml
+
+version: 2
+
+sources:
+  - name: public
+    database: postgres        
+    schema: public
+    tables:
+      - name: appointment
+      - name: claim
+      - name: patient
+      - name: procedurelist
+      - name: procedurecode
+      - name: provider
+      - name: clinic
+      - name: call_history
+      - name: reminder_history
+      - name: payment
+      - name: user_tb
