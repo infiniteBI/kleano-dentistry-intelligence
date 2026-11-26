@@ -13,3 +13,6 @@ logs/
 
 # VS Code
 .vscode/
+# Excel tracker build temp / lock files
+excel/~build_*
+excel/~$*
