@@ -1,0 +1,85 @@
+version: 2
+
+# Treatment follow-up tracker: sources for the Excel workbook
+# (excel/treatment_followup_tracker.xlsx). Data: synthetic_gen_preauth.py
+
+models:
+
+  - name: stg_preauth_claims
+    columns:
+      - name: preauthnum
+        tests: [unique, not_null]
+      - name: result
+        tests:
+          - accepted_values:
+              values: ['Approved', 'Partial', 'Denied', 'Pending']
+
+  - name: stg_tasks
+    columns:
+      - name: tasknum
+        tests: [unique, not_null]
+      - name: preauthnum
+        tests:
+          - unique                      # one task per received pre-auth
+          - not_null
+          - relationships:
+              to: ref('stg_preauth_claims')
+              field: preauthnum
+      - name: taskstatus
+        tests:
+          - accepted_values:
+              values: ['Open', 'Closed']
+
+  - name: stg_treatment_plan
+    columns:
+      - name: planitemnum
+        tests: [unique, not_null]
+      - name: toothnum
+        tests: [not_null]
+
+  - name: stg_treatment_appointments
+    columns:
+      - name: aptnum
+        tests: [unique, not_null]
+      - name: aptstatus
+        tests:
+          - accepted_values:
+              values: [1, 2, 4]
+
+  - name: tracker_tasks
+    description: "One row per follow-up task. The workbook evaluates each task's status."
+    columns:
+      - name: task_id
+        tests: [unique, not_null]
+      - name: assigned_to
+        tests: [not_null]
+
+  - name: tracker_preauths
+    description: "One row per pre-determination / prior authorization."
+    columns:
+      - name: preauth_id
+        tests: [unique, not_null]
+      - name: clinic_name
+        tests: [not_null]
+
+  - name: tracker_plan_items
+    description: "One row per planned procedure + tooth."
+    columns:
+      - name: plan_item_id
+        tests: [unique, not_null]
+      - name: ada_code
+        tests: [not_null]
+
+  - name: tracker_appointments
+    description: "Treatment appointments, matched to tasks by patient + ADA code + tooth."
+    columns:
+      - name: appointment_id
+        tests: [unique, not_null]
+      - name: appointment_status
+        tests: [not_null]
+
+  - name: tracker_patients
+    description: "Contact details for patients with a pre-auth."
+    columns:
+      - name: patient_id
+        tests: [unique, not_null]

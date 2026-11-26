@@ -18,3 +18,8 @@ sources:
       - name: reminder_history
       - name: payment
       - name: user_tb
+      # Treatment follow-up tracker (synthetic_gen_preauth.py)
+      - name: treatment_plan
+      - name: preauth_claim
+      - name: task
+      - name: treatment_appointment
